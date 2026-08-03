@@ -15,8 +15,15 @@ export class SpeechRecognitionService {
   readonly transcript = signal('');       // texto final acumulado
   readonly interimTranscript = signal(''); // texto "en vivo" mientras se habla, aún no confirmado
   readonly error = signal<string | null>(null);
+  readonly finishedSpeaking = signal(false);
 
-  private recognition: any = null; // tipo 'any' porque no hay tipos oficiales del navegador
+  private recognition: any = null;
+
+  // referencia al temporizador de silencio, para poder cancelarlo/reiniciarlo
+  private silenceTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // duración del silencio antes de considerar terminada la frase
+  private readonly SILENCE_DURATION_MS = 5000;
 
   constructor() {
     this.setupRecognition();
@@ -64,16 +71,38 @@ export class SpeechRecognitionService {
 
       this.transcript.set(final);
       this.interimTranscript.set(interim);
+
+      this.resetSilenceTimer();
     };
 
     this.recognition.onerror = (event: any) => {
       this.error.set(`Error de reconocimiento: ${event.error}`);
       this.isListening.set(false);
+      this.clearSilenceTimer();
     };
 
     this.recognition.onend = () => {
       this.isListening.set(false);
+      this.clearSilenceTimer();
     };
+  }
+
+  //reinicia el temporizador de 5s de silencio
+  private resetSilenceTimer(): void {
+    this.clearSilenceTimer();
+
+    this.silenceTimer = setTimeout(() => {
+      // Se cumplieron 5 segundos sin nueva actividad de voz → consideramos la frase terminada
+      this.finishedSpeaking.set(true);
+      this.stop();
+    }, this.SILENCE_DURATION_MS);
+  }
+
+   private clearSilenceTimer(): void {
+    if (this.silenceTimer !== null) {
+      clearTimeout(this.silenceTimer);
+      this.silenceTimer = null;
+    }
   }
 
   start(): void {
@@ -83,6 +112,7 @@ export class SpeechRecognitionService {
     this.transcript.set('');
     this.interimTranscript.set('');
     this.error.set(null);
+    this.finishedSpeaking.set(false); // reiniciamos el flag al empezar una nueva escucha
 
     this.recognition.start();
     this.isListening.set(true);
@@ -90,6 +120,7 @@ export class SpeechRecognitionService {
 
   stop(): void {
     if (!this.recognition) return;
+    this.clearSilenceTimer(); // si el usuario detiene manualmente, cancelamos el timer pendiente
     this.recognition.stop();
     // onend se encargará de poner isListening en false
   }
