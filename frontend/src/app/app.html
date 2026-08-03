@@ -44,8 +44,12 @@
             >Translate to:</span
           >
           <div class="flex gap-2">
+            
             <!-- Bandera España -->
             <button
+              (click)="selectTargetLanguage('es')"
+              [class.ring-2]="targetLanguage() === 'es'"
+              [class.ring-pink-500]="targetLanguage() === 'es'"
               aria-label="Español"
               class="w-10 h-7 sm:w-12 sm:h-8 rounded overflow-hidden shadow-sm hover:scale-105 transition-transform border border-gray-100"
             >
@@ -58,6 +62,9 @@
 
             <!-- Bandera USA -->
             <button
+              (click)="selectTargetLanguage('en')"
+              [class.ring-2]="targetLanguage() === 'en'"
+              [class.ring-pink-500]="targetLanguage() === 'en'"
               aria-label="Inglés"
               class="w-10 h-7 sm:w-12 sm:h-8 rounded overflow-hidden shadow-sm hover:scale-105 transition-transform border border-gray-100"
             >
@@ -70,6 +77,9 @@
 
             <!-- Bandera Alemania -->
             <button
+              (click)="selectTargetLanguage('de')"
+              [class.ring-2]="targetLanguage() === 'de'"
+              [class.ring-pink-500]="targetLanguage() === 'de'"
               aria-label="Alemán"
               class="w-10 h-7 sm:w-12 sm:h-8 rounded overflow-hidden shadow-sm hover:scale-105 transition-transform border border-gray-100"
             >
